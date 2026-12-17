@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two scientists, one file: a CMS pilot for SciNet</title>
+<meta name="description" content="A two-user CMS data-sharing pilot on a containerlab leaf-spine network, the first step toward a science-aware network testbed for SciNet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF2F5; --panel:#FFFFFF; --ink:#142233; --muted:#55657A; --rule:#C9D3DE;
+  --net:#2F6FB0; --data:#D4901E; --ok:#2E8B7A; --router:#DCE6F2; --host:#F3F5F8;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#0F1A26;--panel:#162433;--ink:#E4EBF2;--muted:#9AABBD;--rule:#2C3E52;
+    --net:#6FA6DD;--data:#F0B14A;--ok:#5CC2AE;--router:#22384F;--host:#1C2B3B;color-scheme:dark}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:48px 24px 80px}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;line-height:1.15;margin:0}
+h1{font-size:clamp(2.4rem,6vw,4.2rem);font-weight:600;letter-spacing:-.01em;max-width:14ch}
+h2{font-size:clamp(1.6rem,3vw,2.2rem);font-weight:600;margin-bottom:16px}
+h3{font-size:1.15rem;font-weight:600;margin-bottom:6px}
+p{margin:0 0 14px;max-width:68ch}
+.lede{font-size:1.2rem;color:var(--muted);max-width:56ch;margin-top:16px}
+section{margin-top:88px}
+a{color:var(--net)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--data);outline-offset:3px}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-size:.88em}
+/* hero */
+.hero{display:grid;grid-template-columns:1fr;gap:28px;margin-top:0}
+.stage{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:18px}
+.stage svg{display:block;width:100%;height:auto}
+.node rect{stroke:var(--ink);stroke-opacity:.25;stroke-width:1}
+.node text{fill:var(--ink);font-family:"IBM Plex Sans",sans-serif}
+.node .n{font-size:15px;font-weight:600}.node .s{font-size:12px;fill:var(--muted)}
+.r rect{fill:var(--router)}.h rect{fill:var(--host)}
+.c rect{fill:color-mix(in srgb,var(--data) 22%,var(--panel))}
+.d rect{fill:color-mix(in srgb,var(--net) 20%,var(--panel))}
+.wire{stroke:var(--muted);stroke-opacity:.45;stroke-width:1.5;fill:none}
+.wire.hot{stroke:var(--data);stroke-opacity:1;stroke-width:3.5}
+.wire.near{stroke:var(--net);stroke-opacity:1;stroke-width:3}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+button{font:inherit;font-size:.95rem;font-weight:500;padding:9px 16px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+.caption{min-height:3.2em;margin:14px 0 0;color:var(--ink)}
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.meter{border-top:3px solid var(--rule);padding-top:8px}
+.meter .v{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:1.9rem;font-weight:600;line-height:1}
+.meter .l{font-size:.85rem;color:var(--muted);margin-top:4px}
+.meter.data{border-color:var(--data)}.meter.ok{border-color:var(--ok)}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.note{font-size:.92rem;color:var(--muted)}
+/* sequences */
+ol.steps{list-style:none;padding:0;margin:0;display:grid;gap:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:52px 1fr;gap:14px;padding:16px 0;border-top:1px solid var(--rule)}
+ol.steps li::before{content:counter(s);font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;font-size:1.6rem;color:var(--net);line-height:1.2}
+ol.steps li.done::before{color:var(--ok)}
+ol.steps li p{margin:0;color:var(--muted)}
+.tag{display:inline-block;font-size:.8rem;font-weight:600;padding:1px 8px;border-radius:999px;margin-left:8px;vertical-align:2px;background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.now{background:color-mix(in srgb,var(--data) 20%,transparent);color:var(--data)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px 32px}
+.ideas div{border-left:3px solid var(--net);padding-left:14px}
+.ideas p{color:var(--muted);margin:0;font-size:.95rem}
+pre{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;overflow-x:auto;line-height:1.5}
+footer{margin-top:88px;padding-top:20px;border-top:1px solid var(--rule);font-size:.9rem;color:var(--muted)}
+@media (max-width:720px){.two{grid-template-columns:1fr}.meters{grid-template-columns:1fr}body{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <div>
+    <h1>Two scientists, one file, one transfer.</h1>
+    <p class="lede">A pilot for SciNet's CMS network testbed: two physics analysis users read the same 572 MiB CMS Open Data file through a shared cache on a laptop-sized leaf-spine network. The data server sends it once, and both users get identical physics results.</p>
+  </div>
+
+  <div class="stage" aria-label="Interactive diagram of the pilot">
+    <svg viewBox="0 0 860 430" role="img" aria-labelledby="t1 d1">
+      <title id="t1">Pilot topology</title>
+      <desc id="d1">user1, user2 and a cache connect to leaf1. A data server holding ZZTo4L.root connects to leaf2. Leaf1 and leaf2 connect through two spines, and a border-leaf sits above the spines.</desc>
+      <g id="wires">
+        <line class="wire" x1="400" y1="78" x2="290" y2="128"/><line class="wire" x1="460" y1="78" x2="570" y2="128"/>
+        <line class="wire" id="w-s1l1" x1="250" y1="176" x2="210" y2="248"/><line class="wire" id="w-s1l2" x1="290" y1="176" x2="630" y2="248"/>
+        <line class="wire" id="w-s2l1" x1="560" y1="176" x2="240" y2="248"/><line class="wire" id="w-s2l2" x1="610" y1="176" x2="660" y2="248"/>
+        <line class="wire" id="w-u1" x1="170" y1="296" x2="90" y2="356"/><line class="wire" id="w-u2" x1="210" y1="296" x2="230" y2="356"/>
+        <line class="wire" id="w-c" x1="250" y1="296" x2="370" y2="356"/><line class="wire" id="w-d" x1="660" y1="296" x2="660" y2="356"/>
+      </g>
+      <g class="node r"><rect x="350" y="30" width="160" height="48" rx="9"/><text class="n" x="430" y="50" text-anchor="middle">border-leaf</text><text class="s" x="430" y="68" text-anchor="middle">FRR, AS 65000</text></g>
+      <g class="node r"><rect x="190" y="128" width="160" height="48" rx="9"/><text class="n" x="270" y="148" text-anchor="middle">spine1</text><text class="s" x="270" y="166" text-anchor="middle">SR Linux, AS 65100</text></g>
+      <g class="node r"><rect x="510" y="128" width="160" height="48" rx="9"/><text class="n" x="590" y="148" text-anchor="middle">spine2</text><text class="s" x="590" y="166" text-anchor="middle">FRR, AS 65100</text></g>
+      <g class="node r"><rect x="130" y="248" width="160" height="48" rx="9"/><text class="n" x="210" y="268" text-anchor="middle">leaf1</text><text class="s" x="210" y="286" text-anchor="middle">SR Linux, AS 65101</text></g>
+      <g class="node r"><rect x="580" y="248" width="160" height="48" rx="9"/><text class="n" x="660" y="268" text-anchor="middle">leaf2</text><text class="s" x="660" y="286" text-anchor="middle">SR Linux, AS 65102</text></g>
+      <g class="node h"><rect x="30" y="356" width="120" height="52" rx="9"/><text class="n" x="90" y="377" text-anchor="middle">user1</text><text class="s" x="90" y="396" text-anchor="middle" id="u1s">fixed cutflow</text></g>
+      <g class="node h"><rect x="170" y="356" width="120" height="52" rx="9"/><text class="n" x="230" y="377" text-anchor="middle">user2</text><text class="s" x="230" y="396" text-anchor="middle" id="u2s">fixed cutflow</text></g>
+      <g class="node c"><rect x="310" y="356" width="120" height="52" rx="9"/><text class="n" x="370" y="377" text-anchor="middle">cache</text><text class="s" x="370" y="396" text-anchor="middle" id="cs">empty</text></g>
+      <g class="node d"><rect x="580" y="356" width="160" height="52" rx="9"/><text class="n" x="660" y="377" text-anchor="middle">data server</text><text class="s" x="660" y="396" text-anchor="middle">ZZTo4L.root, 572 MiB</text></g>
+      <g id="dots"></g>
+    </svg>
+    <div class="controls">
+      <button id="next">Start the pilot</button>
+      <button id="reset" class="ghost">Reset</button>
+    </div>
+    <p class="caption" id="cap" aria-live="polite">Both users need the same file. Press start to follow what happens.</p>
+    <div class="meters">
+      <div class="meter data"><div class="v" id="m1">0</div><div class="l">Requests at the data server</div></div>
+      <div class="meter data"><div class="v" id="m2">0 MiB</div><div class="l">Data across the spines</div></div>
+      <div class="meter"><div class="v" id="m3">0 MiB</div><div class="l">Without a cache</div></div>
+    </div>
+  </div>
+</header>
+
+<section aria-labelledby="why">
+  <h2 id="why">Why this matters</h2>
+  <div class="two">
+    <div>
+      <p>Research networks move physics data without knowing what it is for. They can't tell an urgent analysis from a backup, and when ten physicists need the same file, it can cross the network ten times.</p>
+      <p>SciNet's goal is a science-aware network: agents that understand which data each workflow needs, and by when, and steer the network to deliver it, even when links fail.</p>
+    </div>
+    <div>
+      <p>To test those agents, the test network needs real users with real demand. This pilot adds the first two: containers running a CMS H→4ℓ analysis over Everson's multivendor leaf-spine lab.</p>
+      <p>It checks the two basics before anything clever is added: shared data crosses the network once, and every user still gets the correct physics result.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="results">
+  <h2 id="results">What we measured</h2>
+  <p>First run on December 16, 2026, on an Apple Silicon Mac with Docker Desktop. A second run gave the same results.</p>
+  <div class="two">
+    <div>
+      <h3>Data sharing</h3>
+      <table>
+        <thead><tr><th scope="col">Check</th><th scope="col">user1</th><th scope="col">user2</th></tr></thead>
+        <tbody>
+          <tr><td>Cache status</td><td>MISS</td><td>HIT</td></tr>
+          <tr><td>Bytes received</td><td class="num">600,302,406</td><td class="num">600,302,406</td></tr>
+          <tr><td>Download time</td><td class="num">134.8 s</td><td class="num">68.2 s</td></tr>
+          <tr><td>File sha256</td><td colspan="2">identical on both users</td></tr>
+          <tr><td>Requests at the data server</td><td colspan="2">exactly 1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>Physics cutflow, identical on both users</h3>
+      <table>
+        <thead><tr><th scope="col">Selection</th><th scope="col" style="text-align:right">Events</th></tr></thead>
+        <tbody>
+          <tr><td>All events</td><td class="num">3,333,903</td></tr>
+          <tr><td>40 &lt; mZ1 &lt; 120 GeV</td><td class="num">3,254,325</td></tr>
+          <tr><td>12 &lt; mZ2 &lt; 120 GeV</td><td class="num">2,366,552</td></tr>
+          <tr><td>m4l &gt; 70 GeV</td><td class="num">2,366,552</td></tr>
+          <tr><td>118 &lt; m4l &lt; 130 GeV</td><td class="num">49,811</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="note" style="margin-top:14px">This is a validation cutflow, not a physics measurement: ZZTo4L is a background sample, and the m4l &gt; 70 GeV cut is already applied in the ntuple. Times reflect software forwarding on a laptop, so compare them with each other rather than with real networks.</p>
+</section>
+
+<section aria-labelledby="fit">
+  <h2 id="fit">Where it fits in SciNet</h2>
+  <p>SciNet's Phase I proves the idea through four gates. The pilot is the bridge between the first two: it puts a real physics workflow on the test network.</p>
+  <ol class="steps">
+    <li><div><h3>HEP agentic workflows</h3><p>Daniel Diaz's CMS H→4ℓ analysis supplies the users and their data demand.</p></div></li>
+    <li><div><h3>Digital twin and agent framework</h3><p>Containerlab, starting from Everson's leaf-spine lab, is the safe network for testing agents.</p></div></li>
+    <li><div><h3>Controlled transfer failures</h3><p>Users squeeze each other; a deadline transfer falls behind. Can an agent protect it?</p></div></li>
+    <li><div><h3>Controlled network failures</h3><p>Links fail or quietly degrade while users need data. Can an agent keep the science on track?</p></div></li>
+  </ol>
+</section>
+
+<section aria-labelledby="next-h">
+  <h2 id="next-h">What we do next</h2>
+  <p>Each step changes one thing, so every difference in the results has a clear cause.</p>
+  <ol class="steps">
+    <li class="done"><div><h3>Two users, fixed cutflow <span class="tag">done</span></h3><p>Sharing works and results stay correct, with no agent in the loop.</p></div></li>
+    <li><div><h3>Concurrent users, shaped links, telemetry <span class="tag now">next</span></h3><p>Both users at the same time, spine links held to fixed rates with tc, and sFlow showing which flow uses which link.</p></div></li>
+    <li><div><h3>Agent-driven analysis</h3><p>Swap the fixed cutflow for the JFC agent workflow in one user, then both, and see how agent traffic differs.</p></div></li>
+    <li><div><h3>Scale and stress</h3><p>Up to twelve users, with priorities, deadlines, link failures and slow degradation.</p></div></li>
+    <li><div><h3>A network decision-maker</h3><p>The same scenarios run under static routing, a rule-based deadline scheduler and an AI agent such as FreeHand, scored side by side.</p></div></li>
+  </ol>
+</section>
+
+<section aria-labelledby="ideas">
+  <h2 id="ideas">Questions to explore</h2>
+  <div class="ideas">
+    <div><h3>More users</h3><p>When does the network get crowded, and does sharing still hold at twelve users?</p></div>
+    <div><h3>Priorities and deadlines</h3><p>Does an urgent analysis finish on time when bulk transfers compete for the same links?</p></div>
+    <div><h3>Failure and redirection</h3><p>When a link breaks or silently drops packets, how fast do users get their data from another path or copy?</p></div>
+    <div><h3>Matching jobs to sites</h3><p>With several data servers and compute sites, where should each job run, and where should its data come from?</p></div>
+    <div><h3>Fairness</h3><p>Does every user get a fair share, and do bandwidth reservations expire cleanly when a user disconnects?</p></div>
+    <div><h3>Real hardware</h3><p>Develop on virtual SONiC, then send the same workload through a physical data-transfer node and a Celestica DS5000.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="run">
+  <h2 id="run">Run it yourself</h2>
+  <p>You need Docker Desktop with about 8 GB of memory and <code>ZZTo4L.root</code> in <code>data/</code> (see the <a href="https://github.com/lokvenkatesh/containerlab-cms-pilot/tree/main/data">data notes</a>).</p>
+<pre><code>git clone https://github.com/lokvenkatesh/containerlab-cms-pilot.git
+cd containerlab-cms-pilot
+./clab.sh deploy      # 12 nodes; wait 1-2 minutes for BGP
+./setup.sh            # addresses and analysis tools
+./run_pilot.sh        # the experiment, saved to results/
+./clab.sh destroy --cleanup</code></pre>
+</section>
+
+<footer>
+  <p>Leaf-spine fabric, router configs and the containerlab wrapper: Everson Borges, <a href="https://github.com/eversonscherrer/containerlab-leaf-spine">containerlab-leaf-spine</a>. Data: CMS Open Data samples from Phil Harris, <a href="https://github.com/violatingcp/h4l_agent_test">h4l_agent_test</a>. Pilot design from Harvey Newman’s SciNet group at Caltech. Code and results: <a href="https://github.com/lokvenkatesh/containerlab-cms-pilot">github.com/lokvenkatesh/containerlab-cms-pilot</a>.</p>
+</footer>
+</main>
+
+<script>
+(function(){
+  const P={u1:[90,382],u2:[230,382],c:[370,382],l1:[210,272],s1:[270,152],l2:[660,272],d:[660,382]};
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dots=document.getElementById('dots'),cap=document.getElementById('cap'),btn=document.getElementById('next');
+  const $=id=>document.getElementById(id);
+  const S=[
+    {cap:'Both users need the same file. Press start to follow what happens.',btn:'Start the pilot',req:0,mib:0,without:0,cache:'empty',u1:'fixed cutflow',u2:'fixed cutflow',hot:[],near:[]},
+    {cap:'user1 asks the cache for ZZTo4L.root. The cache doesn\u2019t have it yet (a miss), so it fetches the file from the data server, across the spines, and keeps a copy.',btn:'Next: user2 asks',req:1,mib:572,without:572,cache:'has a copy',u1:'got the file',u2:'fixed cutflow',hot:['w-c','w-s1l1','w-s1l2','w-d'],near:['w-u1'],
+     anim:[[P.u1,P.l1,P.c],[P.c,P.l1,P.s1,P.l2,P.d],[P.d,P.l2,P.s1,P.l1,P.c,P.l1,P.u1]]},
+    {cap:'user2 asks for the same file. The cache already has it (a hit), so it answers through leaf1 alone. The data server sends nothing new, and the download is about twice as fast.',btn:'Next: run the analysis',req:1,mib:572,without:1144,cache:'hit',u1:'got the file',u2:'got the file',hot:[],near:['w-u2','w-c'],
+     anim:[[P.u2,P.l1,P.c],[P.c,P.l1,P.u2]]},
+    {cap:'Both users run the same fixed H\u21924\u2113 cutflow. Their files have the same sha256 and their cutflows match exactly: 3,333,903 events down to 49,811. Sharing works, and the physics is correct.',btn:'Run again',req:1,mib:572,without:1144,cache:'has a copy',u1:'cutflow \u2713',u2:'cutflow \u2713',hot:[],near:[]}
+  ];
+  let i=0,timer=null;
+  function flow(paths){
+    dots.innerHTML='';if(reduce||!paths)return;
+    let k=0;
+    (function next(){
+      if(k>=paths.length)return;
+      const pts=paths[k],big=k===paths.length-1&&paths.length>2||(paths.length===2&&k===1);
+      k++;
+      const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('r',big?9:5);c.setAttribute('fill',big?'var(--data)':'var(--net)');dots.appendChild(c);
+      let seg=0,t=0,last=performance.now();
+      (function f(now){
+        t+=(now-last)*0.0032;last=now;
+        while(t>=1&&seg<pts.length-2){t-=1;seg++}
+        if(t>=1){c.remove();next();return}
+        const a=pts[seg],b=pts[seg+1];
+        c.setAttribute('cx',a[0]+(b[0]-a[0])*t);c.setAttribute('cy',a[1]+(b[1]-a[1])*t);
+        requestAnimationFrame(f);
+      })(last);
+    })();
+  }
+  function show(){
+    const s=S[i];
+    cap.textContent=s.cap;btn.textContent=s.btn;
+    $('m1').textContent=s.req;$('m2').textContent=s.mib+' MiB';$('m3').textContent=s.without.toLocaleString()+' MiB';
+    $('cs').textContent=s.cache;$('u1s').textContent=s.u1;$('u2s').textContent=s.u2;
+    document.querySelectorAll('.wire').forEach(w=>w.classList.remove('hot','near'));
+    s.hot.forEach(id=>$(id).classList.add('hot'));s.near.forEach(id=>$(id).classList.add('near'));
+    flow(s.anim);
+  }
+  btn.addEventListener('click',()=>{i=(i+1)%S.length;show()});
+  $('reset').addEventListener('click',()=>{i=0;show()});
+  show();
+})();
+</script>
+</body>
+</html>

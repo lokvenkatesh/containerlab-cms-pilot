@@ -4,6 +4,8 @@ The first step toward a multi-user CMS network testbed for SciNet: two analysis 
 
 It builds on Everson Borges's [containerlab-leaf-spine](https://github.com/eversonscherrer/containerlab-leaf-spine) lab (the fabric, router configs and `clab.sh` come from there) and adds four nodes: two users, a cache and a data server.
 
+**Visual explainer:** [lokvenkatesh.github.io/containerlab-cms-pilot](https://lokvenkatesh.github.io/containerlab-cms-pilot/), an interactive walk-through of the pilot, the results and what comes next.
+
 **Pass criteria:** the data server sends the file **once**, and both users get **identical** files and **identical** cutflows.
 
 ```mermaid
