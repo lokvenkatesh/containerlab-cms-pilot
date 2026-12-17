@@ -1,0 +1,13 @@
+# Data (download separately, see data/README.md)
+data/*.root
+data.tgz
+
+# Generated at runtime
+results/run-*.txt
+captures/
+clab-cms-pilot/
+.cms-pilot.clab.yml.bak
+*.bak
+
+# OS
+.DS_Store
