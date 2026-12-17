@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMS pilot films</title>
+<style>
+:root{--paper:#EEF2F5;--panel:#FFFFFF;--ink:#142233;--muted:#55657A;--rule:#C9D3DE;--net:#2F6FB0;--data:#D4901E;--ok:#2E8B7A;--bad:#C2453A;--router:#DCE6F2;--host:#F6F8FA;--bulk:#8C99A8}
+html,body{margin:0;height:100%;background:var(--paper);overflow:hidden}
+body{font-family:"IBM Plex Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+#wrap{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+#stage{position:absolute;inset:0;background:var(--paper)}
+svg{position:absolute;inset:0}
+.wire{stroke:var(--bulk);stroke-opacity:.55;stroke-width:2;fill:none;transition:stroke .4s,stroke-width .4s}
+.wire.hot{stroke:var(--data);stroke-opacity:1;stroke-width:4}
+.wire.cool{stroke:var(--net);stroke-opacity:1;stroke-width:4}
+.wire.deg{stroke:var(--bad);stroke-opacity:1;stroke-width:4;stroke-dasharray:10 8}
+.ctl{stroke:var(--ok);stroke-width:2;stroke-dasharray:6 6;fill:none;opacity:0;transition:opacity .6s}
+.node{opacity:1;transition:opacity .6s}
+.node.off{opacity:0}
+.node rect{stroke:#142233;stroke-opacity:.22;stroke-width:1.2}
+.node .n{font-weight:600;font-size:19px;fill:var(--ink)}
+.node .s{font-size:14px;fill:var(--muted)}
+.r rect{fill:var(--router)}.h rect{fill:var(--host)}
+.c rect{fill:#F7E6C6}.d rect{fill:#D6E4F3}.a rect{fill:#D3EDE7;stroke:var(--ok);stroke-opacity:1;stroke-width:2}
+.u12 rect{fill:#D3EDE7}.bulk rect{fill:#E6EAEF}
+#badge{position:absolute;left:48px;top:30px;font-size:15px;font-weight:600;padding:5px 14px;border-radius:999px}
+#badge.built{background:#D3EDE7;color:#1E6B5D}#badge.plan{background:#F7E6C6;color:#8A5A0B}
+#head{position:absolute;left:48px;top:66px;font-size:34px;font-weight:600;letter-spacing:-.01em}
+#cap{position:absolute;left:48px;right:300px;top:640px;font-size:22px;line-height:1.35;transition:opacity .35s}
+.meters{position:absolute;left:1075px;top:150px;width:180px}
+.meter{border-top:4px solid var(--rule);padding:8px 0 22px}
+.meter .v{font-size:34px;font-weight:600;line-height:1}
+.meter .l{font-size:14px;color:var(--muted);margin-top:6px}
+.good{color:var(--ok)}.warn{color:var(--data)}.badc{color:var(--bad)}
+#end{position:absolute;inset:0;background:rgba(238,242,245,.96);display:flex;flex-direction:column;justify-content:center;padding:0 120px;opacity:0;transition:opacity .8s}
+#end.on{opacity:1}
+#end h2{font-size:44px;margin:0 0 18px;font-weight:600}
+#end p{font-size:24px;margin:0 0 10px;color:var(--muted);max-width:60ch}
+#legend{position:absolute;left:48px;top:118px;font-size:14px;color:var(--muted);display:flex;gap:18px}
+#legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+<svg id="svg" viewBox="0 0 1280 720" width="1280" height="720"><g id="wires"></g><g id="ctl"></g><g id="nodes"></g><g id="dots"></g></svg>
+<div id="badge"></div><div id="head"></div><div id="legend"></div>
+<div class="meters"><div class="meter"><div class="v" id="m0"></div><div class="l" id="l0"></div></div><div class="meter"><div class="v" id="m1"></div><div class="l" id="l1"></div></div><div class="meter"><div class="v" id="m2"></div><div class="l" id="l2"></div></div></div>
+<div id="cap"></div>
+<div id="end"><h2 id="eh"></h2><p id="e1"></p><p id="e2"></p></div>
+</div></div>
+<script>
+const V=+(new URLSearchParams(location.search).get('v')||1);
+const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
+const C={net:'#2F6FB0',data:'#D4901E',ok:'#2E8B7A',bulk:'#8C99A8',bad:'#C2453A'};
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);$('wrap').style.transform=`scale(${s})`;$('wrap').style.left=((innerWidth-1280*s)/2)+'px';$('wrap').style.top=((innerHeight-720*s)/2)+'px'}
+addEventListener('resize',fit);fit();
+const P={s1:[470,262],s2:[810,262],l1:[330,390],l2:[950,390],ds:[950,530],c:[540,530],ag:[640,160]};
+const nodes={};
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||$('nodes')).appendChild(e);return e}
+function node(id,cls,x,y,w,h,name,sub,off){const g=el('g',{class:'node '+cls+(off?' off':'')});el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:10},g);
+ const n=el('text',{class:'n',x,y:sub?y-4:y+6,'text-anchor':'middle'},g);n.textContent=name;let s=null;
+ if(sub!==null){s=el('text',{class:'s',x,y:y+16,'text-anchor':'middle'},g);s.textContent=sub||''}
+ nodes[id]={g,s};P[id]=P[id]||[x,y];return g}
+const wires={};
+function wire(id,a,b){wires[id]=el('line',{class:'wire',x1:P[a][0],y1:P[a][1],x2:P[b][0],y2:P[b][1]},$('wires'))}
+function ctl(id,a,b){wires[id]=el('line',{class:'ctl',x1:P[a][0],y1:P[a][1],x2:P[b][0],y2:P[b][1]},$('ctl'))}
+// base network
+['s1l1:s1:l1','s1l2:s1:l2','s2l1:s2:l1','s2l2:s2:l2','l2ds:l2:ds','l1c:l1:c'].forEach(x=>{const [i,a,b]=x.split(':');wire(i,a,b)});
+node('s1','r',...P.s1,170,54,'spine1','SR Linux');node('s2','r',...P.s2,170,54,'spine2','FRR');
+node('l1','r',...P.l1,170,54,'leaf1','SR Linux');node('l2','r',...P.l2,170,54,'leaf2','SR Linux');
+node('ds','d',...P.ds,200,58,'data server','ZZTo4L.root, 572 MiB');node('c','c',...P.c,150,58,'cache','empty');
+const users=[];
+if(V<3){P.u1=[150,530];P.u2=[310,530];wire('l1u1','l1','u1');wire('l1u2','l1','u2');
+ node('u1','h',...P.u1,130,58,'user1','fixed cutflow');node('u2','h',...P.u2,130,58,'user2','fixed cutflow');}
+else{const xs=[70,150,230,310],ys=[478,532,586];let k=1;
+ for(const y of ys)for(const x of xs){const id='u'+k;P[id]=[x,y];wire('l1'+id,'l1',id);
+  node(id,k===12?'u12':(k>=5&&k<=11?'bulk':'h'),x,y,66,42,'u'+k,null);users.push(id);k++}}
+if(V>=2){node('ag','a',...P.ag,240,60,'SciNet agent','observe, reason, act',true);ctl('ag1','ag','s1');ctl('ag2','ag','s2');ctl('ag3','ag','l1');ctl('ag4','ag','l2')}
+// helpers
+let T0=null;const ev=[],streams={},dots=[];
+const at=(t,f)=>ev.push({t,f,done:false});
+const cap=t=>{const c=$('cap');c.style.opacity=0;setTimeout(()=>{c.textContent=t;c.style.opacity=1},250)};
+const sub=(id,t)=>{if(nodes[id].s)nodes[id].s.textContent=t};
+const show=id=>nodes[id].g.classList.remove('off');
+const link=(ids,cls)=>ids.forEach(i=>{wires[i].classList.remove('hot','cool','deg');if(cls)wires[i].classList.add(cls)});
+const meter=(i,v,cls)=>{$('m'+i).textContent=v;$('m'+i).className='v '+(cls||'')};
+const label=(i,t)=>$('l'+i).textContent=t;
+function path(ids){return ids.map(i=>P[i])}
+function dot(ids,color,r,dur){const pts=path(ids);let L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+ const c=el('circle',{r,fill:color},$('dots'));dots.push({c,pts,L,dur:dur*1000,t:null})}
+function stream(id,ids,color,r,every,dur){streams[id]={ids,color,r,every:every*1000,dur,last:-1e9}}
+function stop(id){delete streams[id]}
+function end(h,a,b){$('eh').textContent=h;$('e1').textContent=a;$('e2').textContent=b;$('end').classList.add('on')}
+const telemetry=()=>{stream('t1',['s1','ag'],C.net,4,0.9,0.9);stream('t2',['s2','ag'],C.net,4,0.9,0.9);
+ ['ag1','ag2','ag3','ag4'].forEach(i=>wires[i].style.opacity=0.8)};
+const command=()=>{dot(['ag','l1'],C.ok,7,0.8);dot(['ag','l2'],C.ok,7,0.8)};
+function legend(items){$('legend').innerHTML=items.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}
+// ---------- scripts ----------
+if(V===1){
+ $('badge').textContent='Version 1: built and measured';$('badge').className='built';
+ $('head').textContent='Two users share one file through a cache';
+ legend([[C.net,'request'],[C.data,'ZZTo4L.root (572 MiB)']]);
+ label(0,'Requests at the data server');label(1,'Data across the spines');label(2,'Without a cache');
+ meter(0,'0');meter(1,'0 MiB');meter(2,'0 MiB');
+ at(0,()=>cap('Everson\u2019s leaf-spine network, two analysis users, a shared cache, and a data server holding a CMS Open Data file.'));
+ at(3,()=>{cap('user1 asks the cache for ZZTo4L.root.');link(['l1u1','l1c'],'cool');dot(['u1','l1','c'],C.net,7,1.3)});
+ at(4.8,()=>{sub('c','MISS');cap('The cache doesn\u2019t have it, so it fetches the file from the data server, across the spines.');link(['s1l1','s1l2','l2ds'],'hot');dot(['c','l1','s1','l2','ds'],C.net,7,2)});
+ at(7,()=>{meter(0,'1','warn');dot(['ds','l2','s1','l1','c'],C.data,12,3)});
+ at(9.6,()=>{meter(1,'572 MiB','warn');meter(2,'572 MiB')});
+ at(10.2,()=>{sub('c','has a copy');dot(['c','l1','u1'],C.data,12,1.4)});
+ at(11.6,()=>{sub('u1','got the file');link(['s1l1','s1l2','l2ds','l1u1'],null)});
+ at(12.6,()=>{cap('user2 asks for the same file. The cache already has it, so it answers through leaf1 alone.');link(['l1u2','l1c'],'cool');dot(['u2','l1','c'],C.net,7,1.3)});
+ at(14,()=>{sub('c','HIT');dot(['c','l1','u2'],C.data,12,1.4)});
+ at(15.4,()=>{sub('u2','got the file');meter(2,'1,144 MiB');link(['l1u2','l1c'],null)});
+ at(16.5,()=>cap('The data server sent nothing new: still one request. Both users now run the same fixed H\u21924\u2113 cutflow.'));
+ at(19,()=>{sub('u1','cutflow \u2713');sub('u2','cutflow \u2713')});
+ at(20,()=>cap('Identical files, identical cutflows (3,333,903 events down to 49,811), and about 2\u00d7 faster from the cache: 68 s vs 135 s.'));
+ at(24.5,()=>end('Version 1 works','One transfer from the data server, two identical physics results.','Built and measured on December 16, 2026. github.com/lokvenkatesh/containerlab-cms-pilot'));
+ window.DUR=29;
+}
+if(V===2){
+ $('badge').textContent='Version 2: planned, not built yet';$('badge').className='plan';
+ $('head').textContent='Adding an agent that steers the network';
+ legend([[C.ok,'user1: deadline transfer'],[C.bulk,'user2: bulk transfer'],[C.net,'telemetry']]);
+ sub('u1','deadline');sub('u2','bulk');sub('c','');
+ label(0,'spine1 load');label(1,'spine2 load');label(2,'user1 deadline');
+ meter(0,'10%');meter(1,'10%');meter(2,'\u2014');
+ at(0,()=>cap('Two users with different needs: user1 must finish an analysis by a deadline (45 GB in 10 minutes), user2 runs a bulk transfer.'));
+ at(4,()=>{cap('Today the network places flows blindly. Both happen to land on spine1, and user1 falls behind.');
+   stream('a',['ds','l2','s1','l1','u1'],C.ok,8,0.55,2.6);stream('b',['ds','l2','s1','l1','u2'],C.bulk,8,0.45,2.6);link(['s1l1','s1l2'],'hot')});
+ at(6,()=>{meter(0,'100%','badc');meter(2,'at risk','warn')});
+ at(10,()=>{show('ag');telemetry();cap('The agent observes: sFlow telemetry shows both flows sharing spine1 while spine2 sits idle.')});
+ at(14.5,()=>cap('It reasons: user1 needs about 600 Mb/s to finish on time, and spine2 has room.'));
+ at(18,()=>{command();cap('It acts through the controller: user1\u2019s flow moves to spine2 with a reserved rate.')});
+ at(18.9,()=>{stop('a');stream('a',['ds','l2','s2','l1','u1'],C.ok,8,0.55,2.6);link(['s1l1','s1l2'],null);link(['s2l1','s2l2'],'cool');meter(0,'55%');meter(1,'60%');meter(2,'on time','good')});
+ at(23.5,()=>{link(['s2l2'],'deg');cap('Then a link quietly degrades. BGP still sees it as up, but the agent sees the losses in its telemetry.');meter(2,'at risk','warn')});
+ at(27.5,()=>{command();cap('The agent re-plans: user1 returns to spine1 with priority, and user2\u2019s bulk transfer is slowed down.')});
+ at(28.4,()=>{stop('a');stop('b');stream('a',['ds','l2','s1','l1','u1'],C.ok,8,0.55,2.6);stream('b',['ds','l2','s1','l1','u2'],C.bulk,8,1.3,2.6);link(['s2l1'],null);link(['s1l1','s1l2'],'cool');meter(0,'90%');meter(1,'5%');meter(2,'on time','good')});
+ at(33,()=>end('Version 2: the agent','Observe, reason, act: protect deadlines and react to failures that BGP can\u2019t see.','Planned. Scored against static routing and a rule-based scheduler in the same scenario.'));
+ window.DUR=38;
+}
+if(V===3){
+ $('badge').textContent='Version 3: planned, not built yet';$('badge').className='plan';
+ $('head').textContent='Twelve users with a cache and an agent';
+ legend([[C.data,'ZZTo4L.root (users 1\u20134)'],[C.bulk,'bulk jobs (users 5\u201311)'],[C.ok,'user 12: deadline']]);
+ sub('c','');label(0,'Copies of ZZTo4L.root sent');label(1,'Duplicate data on the spines');label(2,'User 12 deadline');
+ meter(0,'0');meter(1,'0 MiB');meter(2,'\u2014');
+ at(0,()=>cap('Twelve analysts run the CMS analysis. Users 1\u20134 need ZZTo4L.root, users 5\u201311 run bulk jobs on other samples, and user 12 has a deadline.'));
+ at(4,()=>{cap('Without sharing or coordination, every user downloads on its own. The same file crosses the spines again and again.');link(['s1l1','s1l2','s2l1','s2l2'],'hot');
+   users.forEach((u,i)=>{const sp=i%2?'s2':'s1';const col=i<4?C.data:(i===11?C.ok:C.bulk);stream('x'+u,['ds','l2',sp,'l1',u],col,i<4?8:6,1.1+(i%3)*0.25,2.8)})});
+ at(6,()=>{meter(0,'4','badc');meter(1,'1.7 GiB','badc');meter(2,'late','badc')});
+ at(12,()=>{users.forEach(u=>stop('x'+u));link(['s1l1','s1l2','s2l1','s2l2'],null);sub('c','shared');
+   cap('With the shared cache, users 1\u20134 share one fetch of ZZTo4L.root, then read it locally.');
+   dot(['ds','l2','s1','l1','c'],C.data,12,2.8);meter(0,'1','good');meter(1,'0 MiB','good')});
+ at(14.8,()=>{['u1','u2','u3','u4'].forEach((u,i)=>setTimeout(()=>dot(['c','l1',u],C.data,10,1.2),i*250));
+   users.slice(4,11).forEach((u,i)=>stream('b'+u,['ds','l2',i%2?'s2':'s1','l1',u],C.bulk,6,1.4+(i%3)*0.3,2.8));stream('d12',['ds','l2','s1','l1','u12'],C.ok,7,1.0,2.8);link(['s1l1','s1l2','s2l1','s2l2'],'hot');meter(2,'at risk','warn')});
+ at(18.5,()=>{show('ag');telemetry();cap('The bulk jobs still crowd both spines. The agent sees user 12 falling behind.')});
+ at(22.5,()=>{command();cap('It gives user 12 a reserved path on spine2 and moves the bulk jobs to spine1.')});
+ at(23.4,()=>{users.slice(4,11).forEach(u=>{stop('b'+u);stream('b'+u,['ds','l2','s1','l1',u],C.bulk,6,1.9,2.8)});stop('d12');stream('d12',['ds','l2','s2','l1','u12'],C.ok,8,0.6,2.6);
+   link(['s1l1','s1l2'],'hot');link(['s2l1','s2l2'],'cool');meter(2,'on time','good')});
+ at(27.5,()=>cap('What we will measure: deadlines met, bytes on the spines, the slowest user, and how fast the system reacts.'));
+ at(32,()=>end('Version 3: twelve users','Sharing cuts duplicate transfers; the agent protects the deadline.','Planned. Compared with static routing and a rule-based scheduler on the same workload.'));
+ window.DUR=37;
+}
+function frame(now){if(T0===null)T0=now;const t=(now-T0)/1000;
+ for(const e of ev)if(!e.done&&t>=e.t){e.done=true;e.f()}
+ for(const k in streams){const s=streams[k];if(now-s.last>=s.every){s.last=now;dot(s.ids,s.color,s.r,s.dur)}}
+ for(let i=dots.length-1;i>=0;i--){const d=dots[i];if(d.t===null)d.t=now;const f=Math.min(1,(now-d.t)/d.dur),dist=f*d.L[d.L.length-1];
+  let j=1;while(j<d.L.length-1&&d.L[j]<dist)j++;const a=d.pts[j-1],b=d.pts[j],seg=(d.L[j]-d.L[j-1])||1,u=Math.min(1,(dist-d.L[j-1])/seg);
+  d.c.setAttribute('cx',a[0]+(b[0]-a[0])*u);d.c.setAttribute('cy',a[1]+(b[1]-a[1])*u);if(f>=1){d.c.remove();dots.splice(i,1)}}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
